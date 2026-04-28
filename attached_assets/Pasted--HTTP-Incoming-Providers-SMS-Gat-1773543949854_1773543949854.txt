@@ -1,0 +1,205 @@
+قم بإنشاء نظام احترافي لإدارة **HTTP Incoming Providers** مشابه للأنظمة المستخدمة في منصات **SMS Gateway و IPRN**. يجب أن يحتوي النظام على لوحة تحكم (Dashboard) تسمح بإضافة مزودي الرسائل (Providers)، واستقبال طلبات HTTP POST منهم، والتحقق من عناوين IP الخاصة بهم، ثم تخزين الرسائل الواردة في قاعدة البيانات.
+
+نظرة عامة على النظام
+يجب أن يسمح النظام للمسؤول بإضافة مزود (Provider) يقوم بإرسال البيانات أو الرسائل إلى النظام عن طريق HTTP POST. لكل Provider يجب إنشاء رابط مخصص (Endpoint) لاستقبال الرسائل.
+
+نموذج إضافة Provider
+
+يجب أن تحتوي لوحة التحكم على نموذج إضافة Provider يحتوي على الحقول التالية:
+
+Provider Name
+IP Addresses (One IP per line)
+CLI / From Field
+Message Field
+Unique ID Field
+
+شرح الحقول
+
+Provider Name
+هو اسم مزود الرسائل أو الشركة التي سترسل البيانات إلى النظام.
+يستخدم هذا الاسم فقط للعرض داخل لوحة التحكم.
+
+مثال:
+Axovian Telecom
+
+IP Addresses (One IP لكل سطر)
+هي عناوين IP الخاصة بسيرفرات المزود المسموح لها بإرسال البيانات إلى النظام.
+
+مثال:
+143.198.18.203
+167.71.243.250
+
+عند وصول أي طلب HTTP إلى النظام يجب التحقق من عنوان IP المرسل.
+
+إذا لم يكن request_ip موجود في قائمة IP المسموح بها → يتم رفض الطلب مباشرة.
+
+CLI / From Field
+هو اسم الباراميتر الذي يحتوي على رقم المرسل.
+
+مثال لطلب JSON قادم من الـ Provider:
+
+{
+"from":"+20111111111",
+"msg":"Hello",
+"id":"88991"
+}
+
+في هذه الحالة:
+
+CLI Field = from
+
+ويقوم النظام باستخراج رقم المرسل من هذا الحقل.
+
+Message Field
+هو اسم الباراميتر الذي يحتوي على نص الرسالة.
+
+مثال:
+
+msg
+
+يقوم النظام بقراءة قيمة الرسالة من هذا الحقل.
+
+Unique ID Field
+هو رقم تعريف الرسالة القادم من الـ Provider.
+يستخدم هذا الرقم لمنع تكرار تخزين نفس الرسالة أكثر من مرة.
+
+مثال:
+
+88991
+
+رابط استقبال الرسائل
+
+يجب أن يقوم النظام بإنشاء رابط مخصص لكل Provider لاستقبال الرسائل مثل:
+
+https://yourdomain.com/http/incoming/incoming-mmr4a9t4
+
+هذا الرابط يتم إرساله إلى الـ Provider ليستخدمه في إرسال البيانات.
+
+مثال طلب قادم من Provider
+
+curl -X POST https://yourdomain.com/http/incoming/incoming-mmr4a9t4 
+-H "Content-Type: application/json" 
+-d '{
+"from":"+201234567890",
+"msg":"Hello World",
+"id":"98372837"
+}'
+
+ما الذي يحدث عند وصول الرسالة
+
+عند وصول الطلب إلى السيرفر يجب تنفيذ الخطوات التالية:
+
+1. اكتشاف عنوان IP الخاص بالمرسل.
+2. التحقق من أن عنوان IP موجود في قائمة IP المسموح بها.
+3. قراءة الحقول بناءً على إعدادات الـ Provider:
+   CLI Field → رقم المرسل
+   Message Field → نص الرسالة
+   Unique ID Field → رقم الرسالة
+4. التحقق من أن رقم الرسالة غير مكرر.
+5. تخزين الرسالة في قاعدة البيانات.
+
+مثال البيانات المخزنة:
+
+Provider: Axovian Telecom
+From: +201234567890
+Message: Hello World
+ID: 98372837
+
+رد السيرفر
+
+بعد تخزين الرسالة بنجاح يجب أن يرد السيرفر على الـ Provider بالرسالة التالية:
+
+OK
+
+أو
+
+200 SUCCESS
+
+جدول عرض Providers في لوحة التحكم
+
+يجب عرض جميع الـ Providers في جدول يحتوي على الأعمدة التالية:
+
+Provider Name
+IP Addresses
+CLI Field
+Message Field
+Unique ID Field
+HTTP Endpoint
+Status
+Action (Edit / Delete / Check IP)
+
+ميزة فحص الاتصال (Check IP)
+
+بعد إضافة Provider يجب أن يظهر زر باسم:
+
+Check IP
+أو
+Test Connection
+
+عند الضغط على هذا الزر يقوم النظام بثلاثة اختبارات:
+
+1. البحث في قاعدة البيانات لمعرفة هل تم استقبال رسائل من هذا Provider من قبل.
+
+مثال استعلام:
+
+SELECT * FROM messages
+WHERE provider_id = 16
+ORDER BY id DESC
+LIMIT 5
+
+إذا تم العثور على رسائل:
+
+Last Message Received
+IP: 143.198.18.203
+Status: Active
+
+إذا لم يتم العثور على رسائل:
+
+No Messages Received Yet
+
+2. عرض آخر عنوان IP قام بإرسال رسالة.
+
+مثال جدول:
+
+Provider | IP | Message | Time
+Axovian Telecom | 143.198.18.203 | Hello World | 10:31
+
+3. اختبار رابط الاستقبال مباشرة.
+
+يقوم النظام بإرسال طلب اختبار إلى الرابط:
+
+POST /http/incoming/incoming-mmr4a9t4
+
+إذا نجح الاختبار يظهر:
+
+Endpoint Active
+
+عرض النتيجة في لوحة التحكم
+
+إذا كان الـ Provider نشط:
+
+Provider | IP Status | Last Message
+Axovian Telecom | 🟢 Active | 2 minutes ago
+
+إذا لم يصل أي اتصال:
+
+Provider | IP Status
+Axovian Telecom | 🔴 No Traffic
+
+ميزة إضافية (اختياري)
+
+إضافة صفحة **Live Incoming Monitor** تعرض الرسائل الواردة بشكل مباشر وتشمل:
+
+الوقت
+اسم الـ Provider
+رقم المرسل
+نص الرسالة
+عنوان IP
+
+التقنيات المقترحة لتنفيذ النظام
+
+Backend: Node.js مع Express أو Python Flask
+قاعدة البيانات: MySQL أو PostgreSQL
+الواجهة الأمامية: Bootstrap Dashboard
+الجداول: DataTables
+الأمان: التحقق من IP ومنع تكرار الرسائل

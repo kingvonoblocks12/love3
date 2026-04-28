@@ -1,0 +1,94 @@
+I am experiencing a serious issue in my platform:
+
+When entering certain sections/pages,
+the system freezes briefly, refreshes the entire page,
+and sometimes logs the user out automatically.
+
+I want you to fully debug and fix this issue.
+
+========================================
+1) Diagnose the root cause
+========================================
+
+Check for:
+
+- Unhandled frontend errors
+- React state issues (if applicable)
+- Full page reload triggers
+- Window.location reload usage
+- Token expiration logic
+- Session mismanagement
+- Invalid API responses
+- 401 Unauthorized auto-redirects
+- Missing try/catch blocks
+- Infinite loops in useEffect
+- Broken async calls
+
+========================================
+2) Authentication stability
+========================================
+
+Ensure:
+
+- Token/session is not cleared unexpectedly
+- 401 responses are handled properly
+- Do NOT auto-logout unless token is truly invalid
+- Implement silent token validation
+- Prevent full page reloads
+- Use proper navigation instead of reload
+
+========================================
+3) Prevent full refresh behavior
+========================================
+
+Replace:
+
+- Any window.location.reload()
+- Hard page redirects
+
+With:
+
+- Proper router navigation
+- Controlled state updates
+
+========================================
+4) Add proper error handling
+========================================
+
+- Wrap async functions with try/catch
+- Show user-friendly error messages
+- Prevent app crash on failed API call
+- Add fallback UI instead of reload
+
+========================================
+5) Session & Security check
+========================================
+
+- Validate JWT expiration logic
+- Ensure backend does not invalidate session incorrectly
+- Prevent token reset during navigation
+- Check CORS issues
+- Check cookie settings (if using cookies)
+
+========================================
+6) Improve UX
+========================================
+
+- Add loading state while data loads
+- Prevent UI freeze
+- Prevent automatic logout due to small API delay
+- Display notification instead of refresh
+
+========================================
+7) Final goal
+========================================
+
+Make the platform stable so that:
+
+- Navigating between sections does NOT refresh page
+- User stays logged in
+- No freezing
+- No unexpected logout
+- Smooth SPA behavior
+
+Do a deep technical debug and fix safely without breaking working features.

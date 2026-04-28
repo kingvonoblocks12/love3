@@ -1,0 +1,147 @@
+أريد إنشاء نظام Activity Logs احترافي داخل المنصة مع تقسيم الصلاحيات حسب نوع الحساب (Admin / Agent / Client).
+
+⸻
+
+🎯 المطلوب إنشاء الصفحات التالية:
+
+يتم عرض الصفحات داخل القائمة المنسدلة عند الضغط على اسم الحساب في أعلى يمين الشاشة:
+	•	My Activity
+	•	User Activity (حسب الصلاحيات فقط)
+
+⸻
+
+👑 أولاً: حساب الأدمن (Admin)
+
+1️⃣ صفحة: My Activity
+
+📌 وظيفتها:
+تسجيل كل عمليات تسجيل دخول الأدمن فقط.
+
+يجب تسجيل:
+	•	Date & Time
+	•	Username
+	•	Activity (Login Success / Login Failed)
+	•	Description
+	•	IP Address
+	•	Device / Browser (اختياري احترافي)
+	•	Status (Success / Failed)
+	•	Location (اختياري عبر IP)
+
+مميزات:
+	•	فلترة بتاريخ From / To
+	•	Search
+	•	Export (CSV / Excel / PDF)
+	•	Pagination
+	•	تلوين:
+	•	الأخضر = Success
+	•	الأحمر = Failed
+
+⸻
+
+2️⃣ صفحة: User Activity
+
+📌 وظيفتها:
+تسجيل نشاط تسجيل الدخول لكل الوكلاء فقط.
+
+يتم تسجيل:
+	•	Date
+	•	Agent Username
+	•	Activity
+	•	Description
+	•	IP
+	•	Status
+
+⚠️ لا يظهر فيها نشاط العملاء — فقط الوكلاء.
+
+⸻
+
+🧑‍💼 ثانياً: حساب الوكيل (Agent)
+
+1️⃣ صفحة: My Activity
+
+📌 تسجيل دخول الوكيل فقط.
+
+يتم حفظ:
+	•	Date
+	•	Username
+	•	Login Success / Failed
+	•	IP
+	•	Device
+
+⸻
+
+2️⃣ صفحة: User Activity
+
+📌 تسجيل نشاط العملاء التابعين لهذا الوكيل فقط.
+
+⚠️ لا يرى الوكيل أي عملاء غير تابعين له.
+
+يتم تسجيل:
+	•	Client Username
+	•	Login Success / Failed
+	•	Date
+	•	IP
+	•	Status
+
+⸻
+
+👤 ثالثاً: حساب العميل (Client)
+
+صفحة واحدة فقط:
+
+My Activity
+
+📌 تسجيل عمليات تسجيل الدخول الخاصة به فقط.
+
+يتم تسجيل:
+	•	Date
+	•	Login Status
+	•	IP
+	•	Device
+
+⚠️ لا يوجد User Activity في حساب العميل.
+
+⸻
+
+🔐 النظام الأمني المطلوب
+	•	تسجيل كل محاولة دخول (حتى الفاشلة)
+	•	حفظ IP الجهاز
+	•	Rate Limit لمنع brute force
+	•	منع عرض أي صفحة لا تتوافق مع Role
+	•	Middleware للتحقق من الصلاحيات
+	•	تسجيل في قاعدة البيانات activity_logs
+
+⸻
+
+🗄️ قاعدة البيانات المقترحة
+
+Table: activity_logs
+	•	id
+	•	user_id
+	•	role (admin / agent / client)
+	•	parent_agent_id (nullable)
+	•	activity_type (login_success / login_failed)
+	•	description
+	•	ip_address
+	•	user_agent
+	•	status
+	•	created_at
+
+⸻
+
+🎨 التصميم
+	•	نفس تصميم الجداول في الصور المرفقة
+	•	Dark Theme
+	•	Header ثابت
+	•	Search يمين
+	•	Date Filter أعلى
+	•	Export Buttons
+	•	Status Badge ملونة
+
+⸻
+
+⚙️ إضافات احترافية
+	•	إمكانية حظر IP من صفحة Admin
+	•	إمكانية تحميل سجل كامل
+	•	زر Clear Logs (Admin Only)
+	•	Real-time update (اختياري عبر WebSocket)

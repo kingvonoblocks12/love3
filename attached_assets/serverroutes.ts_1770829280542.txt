@@ -1,0 +1,29 @@
+import type { Express } from "express";
+import type { Server } from "http";
+import { api } from "@shared/routes";
+
+const API_TOKEN = "RlVPSTRSQmJUgmxfaXh3WV1Tb4VKdYJTaYmIQUdjbH1-gWZHV1eJ";
+const API_BASE_URL = "http://147.135.212.197/crapi/had/viewstats";
+
+export async function registerRoutes(httpServer: Server, app: Express): Promise<Server> {
+  app.get(api.stats.list.path, async (req, res) => {
+    try {
+      const input = api.stats.list.input.parse(req.query);
+      const params = new URLSearchParams();
+      params.append("token", API_TOKEN);
+      
+      if (input.dt1) params.append("dt1", input.dt1);
+      if (input.dt2) params.append("dt2", input.dt2);
+      if (input.records) params.append("records", input.records.toString());
+      if (input.filternum) params.append("filternum", input.filternum);
+      if (input.filtercli) params.append("filtercli", input.filtercli);
+
+      const response = await fetch(`${API_BASE_URL}?${params.toString()}`);
+      const data = await response.json();
+      res.json(data);
+    } catch (err) {
+      res.status(500).json({ message: "Failed to fetch data" });
+    }
+  });
+  return httpServer;
+}

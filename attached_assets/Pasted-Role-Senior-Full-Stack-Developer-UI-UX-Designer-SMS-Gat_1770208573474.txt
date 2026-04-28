@@ -1,0 +1,128 @@
+Role:
+أنت Senior Full-Stack Developer + UI/UX Designer محترف متخصص في أنظمة SMS Gateways & Panels.
+
+⸻
+
+🎯 المطلوب
+
+إنشاء لوحة تحكم (Dashboard) حديثة واحترافية باسم:
+
+SMS Panel
+
+تشبه لوحة التحكم الظاهرة في الصورة المرفقة من حيث الشكل والتنظيم وتجربة المستخدم، بدون القائمة الجانبية اليسرى، مع الاعتماد فقط على Top Navigation + Content Area.
+
+⸻
+
+🧱 هيكل الصفحة (Layout)
+
+1️⃣ Top Header (شريط علوي فقط)
+	•	Logo باسم SMS Panel
+	•	User Profile (Admin / Username)
+	•	Notifications Icon
+	•	Logout Button
+	•	تصميم بسيط Dark أو Gradient خفيف
+
+🚫 ممنوع:
+	•	أي Sidebar أو قائمة جانبية
+
+⸻
+
+2️⃣ Statistics Cards (الكروت العلوية)
+
+صف كروت إحصائيات مثل الصورة تمامًا:
+	•	📩 Yesterday SMS
+	•	📊 SMS This Week
+	•	📆 SMS This Month
+	•	📈 SMS This Year
+
+كل كارت يحتوي على:
+	•	رقم الإحصائية
+	•	أيقونة مناسبة
+	•	سهم ↑ أو ↓ يوضح الزيادة أو النقص
+	•	Hover effect + shadow خفيف
+
+⸻
+
+3️⃣ Chart Section (الرسم البياني)
+	•	عنوان: SMS Last 7 Days
+	•	Line Chart احترافي
+	•	المحور الأفقي: الأيام
+	•	المحور الرأسي: عدد الرسائل
+	•	Tooltip عند الوقوف على أي نقطة
+	•	Responsive بالكامل
+
+⸻
+
+4️⃣ Right Info Panel (عمود جانبي داخلي – مش Sidebar)
+
+كروت رأسية على اليمين مثل الصورة:
+	•	👤 New Accounts
+	•	🌍 New Ranges
+	•	💰 Estimated Profit (Weekly)
+	•	📩 Today SMS
+	•	📊 SMS This Week
+
+يكون جزء من المحتوى مش قائمة تنقل
+
+⸻
+
+5️⃣ Tables Section (الجداول)
+
+📋 جدول 1: Recent Billing Groups / Ranges
+
+الأعمدة:
+	•	Range Name
+	•	Prefix
+	•	Payment (Weekly / Monthly)
+	•	Payout
+	•	Action (View / Edit)
+
+مع:
+	•	Pagination
+	•	Sorting
+	•	Status Icons
+
+⸻
+
+👥 جدول 2: Recent Agents
+
+الأعمدة:
+	•	Username
+	•	Email
+	•	Skype
+	•	Status (Active / Disabled)
+	•	Action
+
+مع:
+	•	Badges ملونة للحالة
+	•	Dropdown Actions
+
+⸻
+
+🎨 UI / UX Requirements
+	•	Modern Admin Dashboard Style
+	•	ألوان هادئة (Dark / Light قابل للتغيير)
+	•	Responsive (Desktop + Tablet)
+	•	Font احترافي (Inter / Poppins)
+	•	Icons واضحة (FontAwesome أو مشابه)
+
+⸻
+
+⚙️ Tech Stack (اقترح الأفضل)
+	•	Frontend:
+	•	HTML5 / CSS3
+	•	JavaScript
+	•	Chart.js أو ApexCharts
+	•	Backend (اختياري):
+	•	PHP Laravel أو Node.js
+	•	REST API Ready
+	•	Database:
+	•	MySQL
+
+⸻
+
+🔐 Features إضافية
+	•	Real-time refresh للأرقام
+	•	Ready for API Integration
+	•	Clean & scalable structure
+	•	Production-ready design

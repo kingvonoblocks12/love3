@@ -1,0 +1,110 @@
+I want you to perform a full technical audit of my project.
+
+This platform is called:
+MGS – International SMS Platform
+
+The system currently contains multiple errors, inconsistencies, and potential logic problems.
+
+Your task is to:
+
+========================================
+1) Scan the entire project
+========================================
+
+- Check frontend (UI issues, broken layout, JS errors)
+- Check backend (routes, controllers, API responses)
+- Check database models and relations
+- Check authentication system
+- Check role-based access (Admin / Agent)
+- Check security logic
+
+========================================
+2) Detect all types of issues
+========================================
+
+Please identify:
+
+- Console errors
+- Unhandled promise rejections
+- API errors
+- Broken routes
+- Incorrect validation
+- Missing backend verification
+- Security vulnerabilities
+- Duplicate logic
+- Dead code
+- Bad structure or messy organization
+- Missing error handling
+- Hardcoded values
+- Improper role checks
+
+========================================
+3) Categorize problems by priority
+========================================
+
+Group findings into:
+
+🔴 Critical (breaks system / security risk)
+🟠 High (logic or permission issues)
+🟡 Medium (UI / structure problems)
+🟢 Low (optimization / cleanup)
+
+========================================
+4) Auto-fix what can be fixed safely
+========================================
+
+- Fix syntax errors
+- Fix small logic errors
+- Improve validation
+- Clean duplicated code
+- Add missing try/catch
+- Add proper backend role verification
+- Improve error responses
+
+Do NOT break working functionality.
+
+========================================
+5) Create a detailed report
+========================================
+
+At the end, generate a clear report including:
+
+- List of all issues found
+- What was fixed automatically
+- What needs manual fixing
+- Recommended architectural improvements
+- Security recommendations
+- Refactor suggestions
+- Performance improvements
+
+========================================
+6) Check these critical areas specifically:
+========================================
+
+- Withdraw Range logic
+- Failed Login logging
+- IP logging
+- Role-based restrictions
+- Admin permissions vs Agent permissions
+- API security validation
+- Sensitive routes protection
+
+========================================
+7) Suggest improvements
+========================================
+
+If the code structure is messy, suggest:
+
+- Proper folder structure
+- Separation of concerns
+- Controller/service structure
+- Logging system improvements
+- Middleware for roles
+- Centralized error handling
+
+========================================
+
+Goal:
+I want the system to become stable, secure, clean, and production-ready.
+
+Do a professional-level audit.

@@ -1,0 +1,98 @@
+Create a **professional HTTP Incoming Provider Management System** similar to SMS Gateway and IPRN platforms.
+
+### Goal:
+
+Any message or data received through the **HTTP Connection field** should automatically be linked to the **admin account**, with all the features below applied.
+
+---
+
+## 1️⃣ Add Provider
+
+In the dashboard, when adding a Provider, the form should include:
+
+* Provider Name
+* IP Addresses (One IP per line)
+* CLI / From Field
+* Message Field
+* Unique ID Field
+* HTTP Connection
+
+> **HTTP Connection feature:**
+>
+> * Any data or messages received via this link must automatically be stored under the **admin account**.
+> * This link receives data directly from the Provider.
+> * IP verification must be enforced to allow only listed IPs.
+
+---
+
+## 2️⃣ Incoming Message Processing
+
+When receiving any POST request from the **HTTP Connection field**, the system must:
+
+1. Verify that the sender IP is allowed.
+2. Read the fields based on the Provider configuration:
+
+   * CLI Field → sender number
+   * Message Field → message text
+   * Unique ID Field → message ID
+3. Store the message in the database **linked to the admin account**.
+4. Prevent duplicate messages using the Unique ID.
+5. Respond to the Provider: OK or 200 SUCCESS.
+
+---
+
+## 3️⃣ Provider Table in Dashboard
+
+The Providers table should include the following columns:
+
+* Provider Name
+* IP Addresses
+* CLI Field
+* Message Field
+* Unique ID Field
+* HTTP Connection
+* Status
+* Action (Edit / Delete / Check IP)
+
+---
+
+## 4️⃣ Check IP Feature
+
+The **Check IP** button should perform:
+
+1. Check if any messages were previously received from this Provider.
+2. Display the last IP that sent messages and the timestamp of the last message.
+3. Test the HTTP Connection endpoint directly.
+4. Display status:
+
+   * 🟢 Active if messages are received
+   * 🔴 No Traffic if no messages received
+
+---
+
+## 5️⃣ Live Incoming Monitor
+
+* Display all incoming messages in real-time
+* Columns: Time | Provider | From | Message | Sender IP
+
+---
+
+## 6️⃣ Security
+
+* Reject any requests from IPs not listed.
+* Prevent duplicate messages using Unique ID.
+* Every message received through the HTTP Connection field is **automatically linked to the admin account**.
+
+---
+
+## 7️⃣ Recommended Technologies
+
+* Backend: Node.js with Express OR Python Flask
+* Database: MySQL or PostgreSQL
+* Frontend: Bootstrap Dashboard
+* Tables: DataTables for Provider listing
+* Security: IP validation + Duplicate prevention
+
+---
+
+**Note:** The system must be fully functional so that any message received via the **HTTP Connection field** is automatically linked to the **admin account** and all the features described above are applied.

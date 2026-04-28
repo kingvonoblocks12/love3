@@ -1,0 +1,139 @@
+أنت مطور Full Stack محترف.
+
+أريد إنشاء صفحة داخل حساب العميل في منصتي باسم:
+
+My Numbers
+
+تكون مشابهة في التصميم لصفحة إدارة أرقام SMS الاحترافية (Dark Theme Dashboard).
+
+⚠️ مهم:
+	•	نفس هوية المنصة (ألوان داكنة + أزرار ملونة)
+	•	تصميم احترافي منظم
+	•	Responsive 100%
+	•	بدون كود عشوائي
+
+⸻
+
+📍 مكان الصفحة
+
+تكون داخل حساب العميل:
+
+Client Panel → My Numbers
+
+⸻
+
+🧱 مكونات الصفحة
+
+1️⃣ العنوان أعلى الصفحة
+	•	Title: My SMS Numbers
+	•	Breadcrumb:
+Home > My Numbers
+	•	عرض التاريخ والوقت الحالي أعلى اليمين
+
+⸻
+
+2️⃣ قسم الفلترة (Filter Section)
+
+يحتوي على:
+	•	Dropdown لاختيار Range
+	•	زر Filter (لون مميز مثل أحمر أو تركواز)
+	•	Search input على اليمين
+
+⸻
+
+3️⃣ جدول البيانات (Main Data Table)
+
+الأعمدة تكون:
+
+| Range | Prefix | Number | My Pattern | My Payout | Limits | Status | Actions |
+
+تفاصيل الأعمدة:
+	•	Range → اسم الدولة أو الرينج
+	•	Prefix → كود الدولة
+	•	Number → الرقم
+	•	My Pattern → نوع التفعيل (Daily / Weekly / Monthly)
+	•	My Payout → الربح الخاص بالعميل
+	•	Limits → SD / SW
+	•	Status → Available / Used
+	•	Actions → زر View أو Copy
+
+⸻
+
+4️⃣ أزرار التصدير أعلى الجدول
+	•	Copy
+	•	CSV
+	•	Excel
+	•	PDF
+	•	Print
+
+بنفس تنسيق أزرار DataTables
+
+⸻
+
+5️⃣ Pagination أسفل الجدول
+	•	First
+	•	Previous
+	•	Next
+	•	Last
+
+مع:
+
+Showing 0 to 10 of 100 entries
+
+⸻
+
+⚙️ الوظائف المطلوبة
+
+Backend:
+	•	Endpoint:
+GET /api/client/my-numbers
+	•	يدعم:
+	•	Pagination
+	•	Search
+	•	Filter by range
+	•	البيانات مرتبطة بحساب العميل فقط (لا يرى أرقام غيره)
+
+⸻
+
+Frontend:
+	•	تحميل البيانات عبر AJAX
+	•	عدم إعادة تحميل الصفحة
+	•	تحديث الجدول ديناميكياً
+
+⸻
+
+🎨 التصميم
+	•	Dark Dashboard UI
+	•	Border radius خفيف
+	•	Shadow احترافي
+	•	Hover effect على الصفوف
+	•	Status بلون:
+	•	أخضر = Available
+	•	أحمر = Used
+
+⸻
+
+🛡️ الأمان
+	•	تحقق من صلاحية العميل
+	•	منع الوصول بدون تسجيل دخول
+	•	منع التلاعب بالـ userId
+
+⸻
+
+✨ تحسينات احترافية إضافية
+	•	زر Copy بجانب كل رقم
+	•	إمكانية تحديد عدة أرقام Bulk Action
+	•	Loading spinner أثناء تحميل البيانات
+	•	Empty state احترافي:
+“No numbers available”
+
+⸻
+
+📦 المطلوب في الناتج
+	•	كود HTML كامل
+	•	كود CSS احترافي
+	•	كود JavaScript لجلب البيانات
+	•	كود Backend (Node + Express مثال)
+	•	نموذج JSON للبيانات
+	•	كل شيء جاهز للنسخ
+	•	بدون اختصار

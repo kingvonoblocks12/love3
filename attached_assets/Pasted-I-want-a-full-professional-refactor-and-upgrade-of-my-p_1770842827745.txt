@@ -1,0 +1,151 @@
+I want a full professional refactor and upgrade of my platform:
+
+MGS – International SMS Platform
+
+The goal is to make the system:
+- Clean
+- Secure
+- Structured
+- Professional
+- Production-ready
+- Easy to maintain
+- Easy to use
+
+Do NOT break existing working functionality.
+Refactor carefully and logically.
+
+========================================
+1) CODE STRUCTURE REFACTOR
+========================================
+
+Reorganize the project into a clean architecture:
+
+/routes
+/controllers
+/services
+/models
+/middlewares
+/utils
+/config
+/logs
+
+Separate responsibilities:
+
+- Routes: Only define endpoints
+- Controllers: Handle request/response
+- Services: Business logic (withdraw, login, ranges)
+- Models: Database schemas
+- Middlewares: Role checks, auth validation
+- Utils: Reusable helpers
+- Central error handler
+
+Remove:
+- Duplicate logic
+- Dead code
+- Hardcoded values
+- Mixed responsibilities
+
+========================================
+2) SECURITY HARDENING
+========================================
+
+Implement:
+
+- Proper backend role-based access control (RBAC)
+- Never rely on frontend-only permission hiding
+- Input validation (server-side)
+- Centralized error handling
+- Try/catch for all async functions
+- Rate limiting for login attempts
+- Failed login logging with IP
+- Secure withdraw range logic
+- Prevent direct access to sensitive routes
+- Validate all API inputs
+- Sanitize user input
+
+========================================
+3) LOGGING SYSTEM
+========================================
+
+Ensure logging for:
+
+- Withdraw operations
+- Failed login attempts
+- Admin edits
+- Permission violations
+
+Store:
+- User ID
+- Role
+- IP
+- Timestamp
+- Action type
+- Status
+
+Logs must be:
+- Admin-only
+- Read-only
+- Non-editable
+
+========================================
+4) UI PROFESSIONAL UPGRADE
+========================================
+
+Improve UI with:
+
+- Consistent spacing
+- Unified color system
+- Clean typography
+- Consistent button styles
+- Professional table styling
+- Better hover/active states
+- Cleaner layout hierarchy
+- Remove visual clutter
+
+Make:
+- Login centered
+- Dashboard structured
+- Filters compact
+- Actions clear and intuitive
+
+========================================
+5) USABILITY IMPROVEMENTS
+========================================
+
+Improve UX:
+
+- Clear feedback messages
+- Success & error notifications
+- Confirmation modals for dangerous actions
+- Responsive design
+- Clear empty states
+- Proper loading indicators
+
+Make system easy for:
+- Agents
+- Admin
+
+========================================
+6) PERFORMANCE CLEANUP
+========================================
+
+- Remove unnecessary re-renders
+- Optimize queries
+- Avoid blocking operations
+- Clean API responses
+- Improve table pagination
+
+========================================
+7) FINAL REPORT
+========================================
+
+After refactoring, generate a report including:
+
+- What was improved
+- What was fixed
+- What still needs manual attention
+- Security risks removed
+- Suggested future upgrades
+
+Goal:
+Transform this project into a professional-grade SMS platform ready for real-world usage.

@@ -1,0 +1,93 @@
+اعمل قسم كامل شغّال فعليًا في صفحة الـ Admin باسم:
+Providers SMPP
+القسم ده لازم يدعم إضافة، إدارة، وتشغيل أكتر من SMPP Provider في نفس النظام بدون تعارض، وكل Provider يشتغل بشكل مستقل وقابل للربط والاستخدام في الإرسال والاستقبال.
+1️⃣ SMPP Bind Details (تنفيذ فعلي)
+اعمل فورم لإضافة Provider جديد يحتوي على:
+SMPP Host / IP
+Port (الافتراضي 2775)
+System ID (Username)
+Password
+Bind Type:
+Transmitter
+Receiver
+Transceiver
+System Type (اختياري)
+Interface Version (مثل 3.4)
+📌 لازم النظام:
+يعمل Bind حقيقي على SMPP
+يحافظ على الاتصال (Keep Alive / Enquire_Link)
+يعيد الاتصال تلقائيًا في حالة الفصل (Auto Reconnect)
+2️⃣ دعم أكتر من Provider
+النظام لازم:
+يدعم إضافة عدد غير محدود من SMPP Providers
+كل Provider:
+له إعداداته الخاصة
+Rate Limit خاص بيه
+Sender IDs خاصة بيه
+إمكانية تفعيل / تعطيل أي Provider
+اختيار Provider معين للإرسال أو Auto Routing حسب:
+النوع (OTP / Marketing)
+السرعة
+الأولوية
+الفشل (Failover)
+3️⃣ طريقة الربط (تنفيذ حقيقي)
+النظام لازم يدعم طريقتين شغالين فعليًا:
+SMPP Client جاهز
+Kannel
+Jasmin SMS
+PlaySMS (SMPP)
+كود برمجي مخصص
+Java / Python / PHP / Node.js / .NET
+📌 أي طريقة لازم تدعم:
+Bind
+Submit_SM
+Deliver_SM
+Reconnect
+Enquire_Link
+4️⃣ إعدادات الرسائل (تشغيل فعلي)
+لكل Provider:
+Sender ID (Brand أو رقم)
+Message Type:
+OTP
+Transactional
+Promotional
+Encoding:
+GSM
+Unicode (Arabic)
+DLR:
+استلام وحفظ Delivery Reports
+📌 الرسائل لازم:
+تتسجل في Database
+يظهر حالتها (Sent / Delivered / Failed)
+تتحدّث تلقائيًا بدون Refresh
+5️⃣ استقبال الرسائل والـ DLR
+في نفس صفحة الـ Admin:
+قسم Live Messages / Logs
+عرض:
+Incoming Messages
+Delivery Reports
+تحديث تلقائي (Real-time أو Polling)
+ربط كل رسالة بالـ Provider اللي بعتها
+6️⃣ إعدادات الأمان (مطبقة فعليًا)
+النظام لازم يطبّق:
+IP Whitelisting فعلي
+Firewall Rules
+تشفير بيانات الدخول
+Rate Limit (TPS) لكل Provider
+منع أي إرسال غير مصرح به
+7️⃣ اختبار وتشغيل حقيقي
+اعمل أدوات اختبار شغالة:
+Test Bind (اتصال حقيقي)
+Send Test SMS (رقم حقيقي)
+Test DLR
+Test Unicode
+Test Load (ضغط رسائل حقيقي)
+8️⃣ الهدف النهائي
+النظام ده يكون:
+شغال Production
+يقبل الربط مع أكتر من شركة SMPP
+قابل للتوسع
+ينفع يعتمد عليه في:
+OTP
+Notifications
+Marketing

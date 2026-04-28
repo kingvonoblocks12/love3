@@ -1,0 +1,235 @@
+أنت Senior SaaS Architect متخصص في أنظمة الدعم الفني الاحترافية.
+
+مطلوب تحويل نظام الشات داخل MGS Panel
+إلى نظام دعم احترافي كامل (Support System) مشابه لـ:
+
+Zendesk / Freshdesk / Intercom
+
+====================================================
+أولاً: التحويل من Chat إلى Support Ticket System
+====================================================
+
+بدلاً من محادثة عشوائية،
+كل محادثة تصبح Ticket رسمي.
+
+كل Ticket يحتوي على:
+
+- id
+- subject
+- customerId
+- assignedAgentId
+- status (OPEN / PENDING / RESOLVED / CLOSED)
+- priority (LOW / MEDIUM / HIGH / URGENT)
+- SLA deadline
+- createdAt (UTC)
+- updatedAt
+- lastReplyAt
+- unreadCount
+- archived (boolean)
+
+====================================================
+ثانياً: Conversation Assignment System
+====================================================
+
+Admin فقط:
+
+- يرى كل التذاكر.
+- يستطيع:
+   Assign ticket لأي Agent.
+   Reassign ticket.
+   Change priority.
+   Close / reopen.
+
+Agent:
+- يرى التذاكر المسندة إليه فقط.
+- لا يرى باقي التذاكر.
+
+عند Assign:
+- يتم إرسال إشعار فوري للوكيل.
+- يتم تسجيل العملية في audit_logs.
+
+====================================================
+ثالثاً: SLA Timer System
+====================================================
+
+لكل Ticket:
+
+- SLA Response Time
+- SLA Resolution Time
+
+مثال:
+- High priority → 1 ساعة رد
+- Medium → 4 ساعات
+- Low → 24 ساعة
+
+المطلوب:
+
+- حساب Deadline تلقائي.
+- عرض عداد تنازلي داخل التذكرة.
+- تلوين SLA:
+   أخضر → ضمن الوقت
+   برتقالي → قريب من الانتهاء
+   أحمر → تجاوز
+
+إذا تجاوز SLA:
+- إشعار Admin.
+- إشعار Agent.
+
+====================================================
+رابعاً: Message Reactions 👍🔥
+====================================================
+
+كل رسالة يمكن:
+
+- إضافة Reaction (👍 ❤️ 🔥 👎)
+- تخزينها في:
+   message_reactions table
+   (messageId, userId, emoji)
+
+- تحديث Reactions realtime عبر WebSocket.
+
+====================================================
+خامساً: File Upload داخل التذكرة
+====================================================
+
+السماح برفع:
+
+- صور
+- PDF
+- مستندات
+
+Rules:
+- الحد الأقصى 5MB
+- منع الملفات التنفيذية
+- تخزين في:
+   /uploads/tickets/
+- حفظ metadata في DB:
+   (fileName, size, type, url, uploadedBy)
+
+عرض الملفات:
+- Preview للصور
+- Download لباقي الملفات
+
+====================================================
+سادساً: Read Receipts Realtime
+====================================================
+
+كل رسالة تحتوي:
+
+- deliveredAt
+- readAt
+
+عند فتح التذكرة:
+- يتم تحديث readAt لجميع الرسائل غير المقروءة.
+
+Status:
+✓ Sent
+✓✓ Delivered
+✓✓ Read
+
+Realtime عبر WebSocket.
+
+====================================================
+سابعاً: Archived Conversations
+====================================================
+
+عند إغلاق التذكرة:
+
+- يمكن أرشفتها.
+- لا تظهر في Active.
+- تظهر في Archived Tab.
+- يمكن استرجاعها.
+
+لا يتم حذف أي بيانات.
+
+====================================================
+ثامناً: UI احترافي
+====================================================
+
+Left Panel:
+- Filters:
+   All
+   Open
+   Pending
+   Resolved
+   Closed
+   Archived
+- Badge counts.
+- Priority color indicator.
+
+Right Panel:
+- Ticket Header:
+   Subject
+   Priority
+   SLA Timer
+   Assigned Agent
+   Status dropdown
+- Messages thread.
+- Reply box.
+- Attach file button.
+
+Design:
+- نظيف
+- لا ألوان فاقعة
+- Padding واضح
+- Sticky header
+- Responsive
+
+====================================================
+تاسعاً: Performance & Architecture
+====================================================
+
+Backend:
+
+- ticketService
+- messageService
+- reactionService
+- attachmentService
+- slaService
+- notificationService
+
+WebSocket:
+- message:new
+- message:read
+- ticket:assigned
+- ticket:statusChanged
+- reaction:added
+
+Index:
+- ticketId
+- assignedAgentId
+- status
+- createdAt
+
+====================================================
+عاشراً: الأمان
+====================================================
+
+- منع XSS.
+- التحقق من ملكية التذكرة.
+- لا Agent يرى تذكرة ليست له.
+- Rate limit.
+- File type validation.
+- Audit logs لكل:
+   assign
+   close
+   reopen
+   SLA breach
+
+====================================================
+الحالة النهائية المطلوبة
+====================================================
+
+النظام يجب أن:
+
+- يكون Support Platform حقيقي.
+- قابل للتوسع.
+- منظم.
+- سريع.
+- بدون تسريب بيانات.
+- بدون تكرار رسائل.
+- SLA يعمل بدقة.
+- Assignments تعمل فورياً.
+- Reactions تعمل realtime.
+
+ابدأ التنفيذ فوراً وفق المعايير الاحترافية.

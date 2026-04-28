@@ -1,0 +1,38 @@
+import { pgTable, text, serial, timestamp, numeric } from "drizzle-orm/pg-core";
+import { createInsertSchema } from "drizzle-zod";
+import { z } from "zod";
+
+export const statsCache = pgTable("stats_cache", {
+  id: serial("id").primaryKey(),
+  dt: timestamp("dt"),
+  num: text("num"),
+  cli: text("cli"),
+  message: text("message"),
+  payout: numeric("payout"),
+});
+
+export const externalStatRecordSchema = z.object({
+  dt: z.string(),
+  num: z.string(),
+  cli: z.string(),
+  message: z.string(),
+  payout: z.string(),
+});
+
+export const externalApiResponseSchema = z.object({
+  status: z.string(),
+  total: z.union([z.number(), z.string().transform(Number)]).optional(),
+  data: z.array(externalStatRecordSchema).optional(),
+  msg: z.string().optional(),
+});
+
+export type StatRecord = z.infer<typeof externalStatRecordSchema>;
+export type StatsResponse = z.infer<typeof externalApiResponseSchema>;
+
+export const statsQuerySchema = z.object({
+  dt1: z.string().optional(),
+  dt2: z.string().optional(),
+  records: z.coerce.number().optional().default(20),
+  filternum: z.string().optional(),
+  filtercli: z.string().optional(),
+});

@@ -1,0 +1,276 @@
+أنت فريق هندسي Enterprise (Staff Backend + DB Architect + Security + SRE + Frontend Lead).
+مطلوب ترقية منصة MGS Panel إلى مستوى شركات كبرى مع تصحيح جذري لمنظومة الربط (API ingestion) وتوزيع الرسائل والإحصائيات والصلاحيات، مع ضمان عدم تسريب بيانات بين الحسابات نهائياً.
+
+====================================================
+A) الهدف الأساسي (Non-Negotiable)
+====================================================
+1) كل رسالة SMS تُنسب إلى "مالك الرقم وقت الاستلام" (Time-based ownership).
+2) عند نقل الرقم من حساب لآخر:
+   - لا تنتقل الرسائل القديمة للمالك الجديد.
+   - لا يرى المالك القديم الرسائل بعد إزالته.
+3) Admin يرى كل شيء، مع إظهار تبعية الرسالة للوكيل/العميل الصحيحين.
+4) Agent يرى رسائل أرقامه + رسائل عملائه فقط.
+5) Client يرى رسائل أرقامه ضمن نافذة التعيين فقط.
+6) TEST numbers: الرسائل تذهب لحساب TEST فقط.
+
+====================================================
+B) تصميم قاعدة البيانات Enterprise (Schema محسّن)
+====================================================
+طبّق التالي (مع Constraints + Indexes):
+
+1) users
+- id PK
+- username UNIQUE
+- passwordHash
+- role ENUM('ADMIN','AGENT','CLIENT','TEST')
+- isActive boolean
+- agentId nullable FK -> users.id (للـ Client)
+- createdAt
+
+2) sms_ranges
+- id PK
+- name UNIQUE
+- description
+- createdAt
+
+3) sms_numbers
+- id PK
+- number UNIQUE
+- rangeId FK
+- payout numeric
+- provider text
+- status ENUM('ACTIVE','DISABLED','TEST')
+- assignedAgentId nullable FK -> users.id (Agent owner)
+- createdAt
+
+4) number_assignments (Temporal Ownership)
+- id PK
+- numberId FK -> sms_numbers.id
+- ownerUserId FK -> users.id   (Client أو Agent أو Test)
+- ownerRole ENUM('AGENT','CLIENT','TEST')  (لا admin)
+- assignedBy FK -> users.id  (Admin/Agent)
+- assignedAt timestamp NOT NULL
+- removedAt timestamp NULL
+- CONSTRAINT: لا يوجد أكثر من assignment واحد active لنفس numberId (removedAt is NULL)
+- INDEX: (numberId, assignedAt, removedAt)
+- INDEX: (ownerUserId, assignedAt, removedAt)
+
+5) messages (Immutable Event Log)
+- id PK
+- providerMessageId nullable UNIQUE (لو موجود)
+- numberId FK -> sms_numbers.id
+- numberText (denormalized for speed)
+- cli text
+- content text
+- receivedAt timestamp NOT NULL
+- raw jsonb (payload كامل)
+- INDEX: (numberId, receivedAt)
+- INDEX: (receivedAt)
+
+6) message_ownership (Materialized Ownership Snapshot)
+- id PK
+- messageId FK -> messages.id UNIQUE
+- ownerUserId FK -> users.id
+- ownerRole ENUM('AGENT','CLIENT','TEST')
+- agentId nullable FK -> users.id (لو owner client يبقى agentId = client.agentId)
+- rangeId FK -> sms_ranges.id
+- payout numeric
+- createdAt
+- INDEX: (ownerUserId, createdAt)
+- INDEX: (agentId, createdAt)
+- INDEX: (rangeId, createdAt)
+
+7) withdraw_requests
+- id PK
+- numberId FK
+- agentId FK
+- clientId FK
+- status ENUM('PENDING','APPROVED','REJECTED','CANCELLED')
+- reason text nullable
+- createdAt
+- reviewedBy nullable FK -> users.id
+- reviewedAt nullable
+- INDEX: (status, createdAt)
+
+8) external_db_config
+- id PK
+- type ENUM('mysql','postgres','mongodb')
+- host, port, database, username, passwordEncrypted
+- isActive
+- lastSyncAt
+- status ENUM('CONNECTED','DISCONNECTED','STALE')
+- createdAt
+
+9) audit_logs (إجباري للشركات)
+- id PK
+- actorUserId FK
+- action text
+- entityType text
+- entityId text
+- meta jsonb
+- ip text
+- createdAt
+- INDEX: (actorUserId, createdAt)
+- INDEX: (entityType, createdAt)
+
+====================================================
+C) منطق الربط الصحيح (Ingestion Pipeline)
+====================================================
+
+المبدأ: Ingestion = إدخال "حدث" فقط + تحديد المالك وقتها + تخزين Snapshot.
+لا تعتمد على عرض البيانات مباشرة من خام.
+
+1) Endpoint استقبال الرسائل (Webhook/API)
+POST /api/integrations/sms/inbound
+- لازم API Key/HMAC signature
+- Rate limit
+- Validate schema
+- Deduplicate by providerMessageId أو hash(number+cli+receivedAt+content)
+
+2) عند وصول رسالة:
+Step 1: Resolve numberId من sms_numbers.number
+Step 2: Resolve ownership by time:
+  SELECT assignment
+  WHERE numberId = :numberId
+    AND assignedAt <= :receivedAt
+    AND (removedAt IS NULL OR :receivedAt <= removedAt)
+  ORDER BY assignedAt DESC
+  LIMIT 1
+
+Step 3: لو لا يوجد assignment:
+  - لو sms_numbers.status=TEST -> owner=TEST
+  - else owner=assignedAgentId إن موجود، وإلا ضعها في "UNASSIGNED" bucket (Admin فقط)
+
+Step 4: Insert into messages (immutable)
+Step 5: Insert into message_ownership snapshot
+  - ownerUserId, ownerRole
+  - agentId (لو owner client)
+  - rangeId, payout
+هذا يجعل Queries سريعة وآمنة ويمنع أي تسريب.
+
+====================================================
+D) قواعد العرض والصلاحيات (Role Based + Row Level)
+====================================================
+
+Admin:
+- SELECT from message_ownership JOIN messages JOIN users
+- يرى الكل
+
+Agent:
+- يرى الرسائل حيث:
+  message_ownership.agentId = agent.id
+  OR message_ownership.ownerUserId = agent.id (لو ownerRole=AGENT)
+
+Client:
+- يرى الرسائل حيث:
+  message_ownership.ownerUserId = client.id (ownerRole=CLIENT)
+
+TEST:
+- يرى الرسائل حيث ownerRole=TEST
+
+ممنوع تماماً عرض رسائل من جدول messages مباشرة بدون join على message_ownership.
+
+====================================================
+E) الإحصائيات Enterprise (Accurate + Fast)
+====================================================
+
+كل stats تُحسب من message_ownership + messages.receivedAt
+
+- Admin: بدون فلترة owner
+- Agent: فلترة (agentId=agent.id OR ownerUserId=agent.id and ownerRole=AGENT)
+- Client: ownerUserId=client.id
+
+أمثلة:
+- Today count:
+  WHERE receivedAt >= اليوم 00:00
+- Last 7 days chart:
+  GROUP BY date(receivedAt)
+
+لا تزيد إحصائيات عميل بدون رسائل فعلياً، ولا تزيد بدون وجود أرقام مخصصة له.
+
+====================================================
+F) نقل الأرقام (Assignment Engine)
+====================================================
+1) Assign number to Client:
+- Transaction:
+  - close old active assignment (set removedAt=NOW)
+  - create new assignment ownerUserId=client.id ownerRole=CLIENT assignedAt=NOW
+  - update sms_numbers (اختياري: clientId cache)
+  - write audit log
+
+2) Withdraw from Client to Agent:
+- Transaction:
+  - close active assignment for client (removedAt=NOW)
+  - create assignment ownerUserId=agent.id ownerRole=AGENT
+  - audit log
+
+ممنوع تعديل رسائل قديمة أو إعادة ownership لرسائل مضت.
+
+====================================================
+G) Withdraw Requests Workflow
+====================================================
+Agent يقدر يعمل طلب:
+POST /api/withdraw-requests
+- numberId + clientId + reason
+- status=PENDING
+
+Admin:
+GET /api/withdraw-requests?status=PENDING
+PATCH /api/withdraw-requests/:id (APPROVE/REJECT)
+- عند APPROVE: نفّذ Withdraw transaction بالكامل
+
+====================================================
+H) External DB Sync (Enterprise Safe)
+====================================================
+- Adapters (mysql/postgres/mongo)
+- testConnection
+- sync modes:
+  - import numbers/messages/users (اختياري)
+  - map fields بشكل صريح
+- لا تسمح بكتابة مباشرة في جداول الإنتاج دون validation
+- كل sync يكتب audit log + sync report (records fetched/inserted/failed)
+
+====================================================
+I) Security & Observability (أساسي)
+====================================================
+- Helmet + CSRF + Rate limiting + input validation
+- Session hardening:
+  httpOnly, sameSite=strict, secure in production, rolling sessions
+- Failed login tracking:
+  after 5 failures => lock 15 min
+- Audit logs لكل:
+  login/logout, create/update/delete users, assignments, withdraw approvals, external sync
+- Error handling موحد + correlationId
+- Logging: requestId + userId + route + latency
+
+====================================================
+J) Frontend UI/Design System (توحيد احترافي)
+====================================================
+- Design tokens:
+  font-size scale: 12/14/15/16/18/22
+  line-height: 1.5
+- Font:
+  Arabic: Cairo
+  English: Inter
+- توحيد الحروف:
+  - عناوين: Title Case
+  - Labels: Sentence case
+  - ممنوع mix بين CAPITAL/small في نفس العنصر
+- Tables:
+  zebra rows, sticky header, pagination, column alignment
+- Toast موحد + Loading state لكل API
+- Pages:
+  Incoming Messages, Stats, CDR كلها تعتمد على نفس filter component reusable.
+
+====================================================
+K) المطلوب النهائي منك
+====================================================
+1) تعديل schema + migrations كاملة
+2) تحديث ingestion endpoint ليكتب message_ownership snapshot
+3) تحديث queries للرسائل والإحصائيات لكل role
+4) تنفيذ withdraw requests بالكامل
+5) إضافة audit_logs لكل العمليات
+6) تحديث UI fonts/typography + consistency
+7) كتابة README تشغيل + شرح الصلاحيات والمنطق
+
+ابدأ فوراً بالتنفيذ، ولا تكتب pseudo code. اكتب كود جاهز ومتكامل.

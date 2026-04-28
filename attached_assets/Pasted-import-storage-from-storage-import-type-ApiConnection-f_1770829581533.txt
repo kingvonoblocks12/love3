@@ -1,0 +1,257 @@
+import { storage } from "./storage";
+import type { ApiConnection } from "@shared/schema";
+
+const numberFields = ['num', 'number', 'phone', 'phoneNumber', 'phone_number', 'to', 'dest', 'destination', 'mobile', 'msisdn', 'recipient', 'tel'];
+const senderFields = ['cllr', 'cli', 'sender', 'caller', 'from', 'senderId', 'sender_id', 'source', 'originator', 'src'];
+const messageFields = ['sms', 'content', 'message', 'text', 'body', 'msg', 'sms_text', 'sms_content', 'sms_body'];
+const countryFields = ['country', 'range', 'region', 'countryCode', 'country_code', 'mcc'];
+const dateFields = ['dt', 'date', 'time', 'datetime', 'timestamp', 'created_at', 'createdAt', 'sent_at', 'sentAt'];
+
+function findFieldValue(item: any, fieldNames: string[]): string {
+  for (const field of fieldNames) {
+    if (item[field] !== undefined && item[field] !== null && item[field] !== '') {
+      return String(item[field]);
+    }
+  }
+  return '';
+}
+
+async function fetchFromConnection(connection: ApiConnection): Promise<{ added: number; lastDate: string }> {
+  const headers: Record<string, string> = { 'Accept': 'application/json' };
+  if (connection.apiToken && connection.apiToken.trim().length > 0) {
+    headers['Authorization'] = `Bearer ${connection.apiToken}`;
+  }
+
+  let fetchUrl = connection.apiUrl;
+  try {
+    const parsedUrl = new URL(fetchUrl);
+    if (connection.apiToken && !parsedUrl.searchParams.has('token')) {
+      parsedUrl.searchParams.set('token', connection.apiToken);
+      fetchUrl = parsedUrl.toString();
+    }
+  } catch {
+    throw new Error('Invalid URL format');
+  }
+
+  const response = await fetch(fetchUrl, {
+    method: 'GET',
+    headers,
+    signal: AbortSignal.timeout(20000),
+  });
+
+  if (!response.ok) {
+    throw new Error(`HTTP ${response.status}`);
+  }
+
+  const responseText = await response.text();
+  let data: any;
+  try {
+    data = JSON.parse(responseText);
+  } catch {
+    throw new Error('Response is not valid JSON');
+  }
+
+  let records: any[] = [];
+  if (Array.isArray(data)) {
+    records = data;
+  } else if (data && typeof data === 'object') {
+    for (const key of Object.keys(data)) {
+      if (Array.isArray(data[key]) && data[key].length > 0) {
+        records = data[key];
+        break;
+      }
+    }
+    if (records.length === 0 && typeof data === 'object') {
+      const hasRelevantField = numberFields.some(f => data[f]) || messageFields.some(f => data[f]);
+      if (hasRelevantField) {
+        records = [data];
+      }
+    }
+  }
+
+  let addedCount = 0;
+  let latestDate = connection.lastFetchedRecordDate || '';
+
+  const existingMessages = await storage.getMessages();
+  const existingCountMap = new Map<string, number>();
+  for (const m of existingMessages) {
+    if (m.type === 'API' && m.provider === connection.name) {
+      const timeStr = m.time ? new Date(m.time).toISOString() : '';
+      const key = `${m.number}|${m.cllr}|${(m.content || '').substring(0, 100)}|${timeStr}`;
+      existingCountMap.set(key, (existingCountMap.get(key) || 0) + 1);
+    }
+  }
+
+  const incomingByKey = new Map<string, Array<{
+    destNumber: string;
+    cllr: string;
+    smsContent: string;
+    country: string;
+    messageTime: Date | undefined;
+  }>>();
+
+  for (const item of records) {
+    if (!item || typeof item !== 'object') continue;
+
+    const dateStr = findFieldValue(item, dateFields);
+    const number = findFieldValue(item, numberFields);
+    const cllr = findFieldValue(item, senderFields);
+    const smsContent = findFieldValue(item, messageFields);
+    const country = findFieldValue(item, countryFields) || connection.name;
+
+    if (dateStr && dateStr > latestDate) {
+      latestDate = dateStr;
+    }
+
+    if (number || smsContent) {
+      let messageTime: Date | undefined;
+      if (dateStr) {
+        const parsed = new Date(dateStr);
+        if (!isNaN(parsed.getTime())) {
+          messageTime = parsed;
+        }
+      }
+
+      const destNumber = number || 'unknown';
+      const dedupKey = `${destNumber}|${cllr || 'API'}|${(smsContent || '').substring(0, 100)}|${messageTime ? messageTime.toISOString() : ''}`;
+      if (!incomingByKey.has(dedupKey)) {
+        incomingByKey.set(dedupKey, []);
+      }
+      incomingByKey.get(dedupKey)!.push({ destNumber, cllr: cllr || 'API', smsContent, country, messageTime });
+    }
+  }
+
+  for (const [dedupKey, incomingRecords] of incomingByKey) {
+    const existingCount = existingCountMap.get(dedupKey) || 0;
+    const needToAdd = incomingRecords.length - existingCount;
+
+    if (needToAdd <= 0) continue;
+
+    const recordsToAdd = incomingRecords.slice(0, needToAdd);
+    for (const rec of recordsToAdd) {
+      try {
+        const numInfo = await storage.getNumberRegistrationInfo(rec.destNumber);
+
+        await storage.createMessage({
+          country: rec.country,
+          number: rec.destNumber,
+          cllr: rec.cllr,
+          content: rec.smsContent || null,
+          time: rec.messageTime || new Date(),
+          payout: numInfo?.payout || '0.00',
+          provider: connection.name,
+          type: 'API',
+          userId: numInfo?.userId || null,
+          range: numInfo?.rangeName || null,
+        });
+        addedCount++;
+      } catch {
+        // skip errors
+      }
+    }
+  }
+
+  return { added: addedCount, lastDate: latestDate };
+}
+
+const connectionTimers = new Map<string, NodeJS.Timeout>();
+const connectionLocks = new Map<string, boolean>();
+
+async function runAutoFetch(connection: ApiConnection) {
+  if (connectionLocks.get(connection.id)) {
+    return;
+  }
+  connectionLocks.set(connection.id, true);
+
+  try {
+    const { added, lastDate } = await fetchFromConnection(connection);
+
+    await storage.updateApiConnectionStatus(connection.id, 'online');
+
+    if (lastDate) {
+      await storage.updateApiConnectionFetchInfo(connection.id, lastDate, added);
+    } else if (added > 0) {
+      await storage.updateApiConnectionFetchInfo(connection.id, '', added);
+    }
+
+    if (added > 0) {
+      console.log(`[auto-fetch] ${connection.name}: fetched ${added} new record(s)`);
+    }
+  } catch (err: any) {
+    const msg = err.message || 'Auto-fetch failed';
+    await storage.updateApiConnectionStatus(connection.id, 'error', msg);
+    console.log(`[auto-fetch] ${connection.name}: error - ${msg}`);
+  } finally {
+    connectionLocks.set(connection.id, false);
+  }
+}
+
+function startConnectionTimer(connection: ApiConnection) {
+  stopConnectionTimer(connection.id);
+  const interval = (connection.fetchIntervalSeconds || 5) * 1000;
+
+  runAutoFetch(connection);
+
+  const timer = setInterval(async () => {
+    try {
+      const latest = await storage.getApiConnection(connection.id);
+      if (!latest || !latest.isActive) {
+        stopConnectionTimer(connection.id);
+        return;
+      }
+      await runAutoFetch(latest);
+    } catch (err) {
+      console.log(`[auto-fetch] Timer error for ${connection.name}:`, err);
+    }
+  }, interval);
+
+  connectionTimers.set(connection.id, timer);
+  console.log(`[auto-fetch] Started auto-fetch for "${connection.name}" every ${connection.fetchIntervalSeconds || 60}s`);
+}
+
+function stopConnectionTimer(id: string) {
+  const timer = connectionTimers.get(id);
+  if (timer) {
+    clearInterval(timer);
+    connectionTimers.delete(id);
+  }
+  connectionLocks.delete(id);
+}
+
+export function stopAutoFetch(connectionId: string) {
+  stopConnectionTimer(connectionId);
+}
+
+export function startAutoFetch(connection: ApiConnection) {
+  if (connection.isActive) {
+    startConnectionTimer(connection);
+  }
+}
+
+export async function restartAutoFetch(connectionId: string) {
+  stopConnectionTimer(connectionId);
+  const connection = await storage.getApiConnection(connectionId);
+  if (connection && connection.isActive) {
+    startConnectionTimer(connection);
+  }
+}
+
+export async function initAutoFetchService() {
+  try {
+    const connections = await storage.getActiveAutoFetchConnections();
+    for (const conn of connections) {
+      startConnectionTimer(conn);
+    }
+    if (connections.length > 0) {
+      console.log(`[auto-fetch] Initialized ${connections.length} auto-fetch connection(s)`);
+    }
+  } catch (err) {
+    console.log('[auto-fetch] Failed to initialize:', err);
+  }
+}
+
+export function stopAllAutoFetch() {
+  connectionTimers.forEach((_, id) => {
+    stopConnectionTimer(id);
+  });
+}

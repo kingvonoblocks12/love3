@@ -1,0 +1,92 @@
+CR API Guide for Data Retrieval 
+API URL:  http://147.135.212.197/crapi/had/viewstats 
+Supports both post and get parameters. 
+Requirements: 
+token: you need to send token to authorize your API requests. You can get token for 
+your account from your Administrator. 
+Parameters: 
+Parameter  
+Type 
+(Req/Optional)  
+Format  
+token  
+string (Required)  
+hYuwoskkkaw28kss
+x==  
+Description  
+Token is to 
+authorize your API 
+Request.  
+dt1  
+datetime (Optional)  
+yyyy-mm-dd 
+HH:ii:ss  
+dt2  
+datetime (Optional)  
+Date Start  
+yyyy-mm-dd 
+HH:ii:ss  
+records  
+Integer (Optional)  
+10  
+Date End  
+Number of records 
+you want to fetch, 
+Max value is 200  
+filternum  
+string (Optional)  
+44123456678  
+You can search a 
+specific number 
+using this 
+parameter  
+filtercli  
+string (Optional)  
+Google  
+You can search a 
+specific 
+CLI/SenderID using 
+this parameter.  
+Example URL you have to call: 
+http://147.135.212.197/crapi/had/viewstats?token=<replace_your_token>&dt1=2025-03
+16%2011:00:00&dt2=2025-03-18%20%2010:00:00&records=25 
+Sample Success Output  
+Output will be in json format.  
+{ 
+    "status": "success", 
+    "total": 25, 
+    "data": [ 
+        { 
+            "dt": "2025-03-16 21:38:27", 
+            "num": "84966570308", 
+            "cli": "msverify", 
+            "message": "Use verification code 705516 for Via Benefits authentication", 
+            "payout": "0.01" 
+        }, 
+        { 
+            "dt": "2025-03-16 21:38:26", 
+            "num": "84966570308", 
+            "cli": "msverify", 
+            "message": "Use verification code 728840 for Via Benefits authentication", 
+            "payout": "0.01" 
+        }, 
+        { 
+            "dt": "2025-03-16 21:38:25", 
+            "num": "84375660463", 
+            "cli": "msverify", 
+            "message": "Use verification code 838841 for Via Benefits authentication", 
+            "payout": "0.01" 
+        }, 
+         
+} 
+Status value will be returned success in case there is data available for your request.  
+ 
+ 
+Sample Error Output  
+{  
+"status": "error",  
+"msg": "Not Authorized"  
+}  
+ 
+In case of error, it returns status as error.  
+And in msg you can get the cause of error. 

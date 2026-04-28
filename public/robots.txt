@@ -1,0 +1,8 @@
+User-agent: *
+Allow: /
+Disallow: /api
+Disallow: /dashboard
+Disallow: /login
+Disallow: /admin
+
+Sitemap: https://mgspenel.com/sitemap.xml
